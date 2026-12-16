@@ -2,9 +2,11 @@
 
 Небольшое окно с текстом поверх плеера. Строки идут за песней, а если для трека есть точные тайминги, подсвечиваются отдельные слова. Можно нажать на строку, чтобы вернуться к ней, или поставить песню на паузу из этого же окна.
 
-[![Видеодемо «Караоке»: отсчёт, подсветка, клик по строке и пауза](docs/demo.gif)](https://github.com/arrisstocrat/karaoke-panel/releases/download/v0.7.8-demo/Karaoke-Demo.mp4)
+[![Продуктовый трейлер «Караоке»](docs/trailer.gif)](https://github.com/arrisstocrat/karaoke-panel/releases/download/v0.7.8-demo/Karaoke-Trailer.mp4)
 
-[Смотреть обзор со звуком · MP4, 18 секунд](https://github.com/arrisstocrat/karaoke-panel/releases/download/v0.7.8-demo/Karaoke-Demo.mp4)
+[Трейлер со звуком · 13,5 с](https://github.com/arrisstocrat/karaoke-panel/releases/download/v0.7.8-demo/Karaoke-Trailer.mp4) · [Обзор перемотки и паузы · 18 с](https://github.com/arrisstocrat/karaoke-panel/releases/download/v0.7.8-demo/Karaoke-Demo.mp4)
+
+Трек в трейлере: «ДИНАСТИЯ» — VILLIAN, madk1d. Лицензия MIT относится к коду проекта, не к музыке.
 
 ### Что умеет
 
