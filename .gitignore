@@ -1,0 +1,16 @@
+.DS_Store
+.env
+.env.*
+*.pem
+*.p12
+*.key
+*.mobileprovision
+build/
+dist/
+*.app/
+*.zip
+state.json
+ipc.json
+playback.json
+control-v1.json
+transport-v1.json
