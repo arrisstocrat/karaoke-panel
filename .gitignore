@@ -14,3 +14,7 @@ ipc.json
 playback.json
 control-v1.json
 transport-v1.json
+
+Windows/F_ckCensor.exe
+**/bin/
+**/obj/

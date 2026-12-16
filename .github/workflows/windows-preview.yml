@@ -1,0 +1,64 @@
+name: Windows preview
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['Windows/**', '.github/workflows/windows-preview.yml']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: karaoke-windows-preview
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - name: Fetch and verify the pinned upstream helper
+        shell: pwsh
+        run: |
+          $uri = 'https://github.com/S4YN3X/F_ckCensor/releases/download/v2.4.1/F_ckCensor.exe'
+          Invoke-WebRequest -Uri $uri -OutFile Windows/F_ckCensor.exe -TimeoutSec 60
+          $actual = (Get-FileHash Windows/F_ckCensor.exe -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ($actual -ne '99eb6f691a04fc3e2edf882d18e777a92248fab88101a16012abf0c4554c4ae0') { throw 'Upstream helper checksum mismatch' }
+      - name: Build a portable Windows x64 executable
+        shell: pwsh
+        run: |
+          dotnet publish Windows/Karaoke.Windows.csproj -c Release -r win-x64 --self-contained true -o build/windows
+          if ($LASTEXITCODE -ne 0) { throw 'dotnet publish failed' }
+      - name: Run deterministic tests on Windows
+        shell: pwsh
+        run: |
+          $log = Join-Path (Get-Location) 'build/self-test.txt'
+          $p = Start-Process -FilePath 'build/windows/Karaoke.exe' -ArgumentList @('--verify', ('"' + $log + '"')) -PassThru
+          if (-not $p.WaitForExit(45000)) { $p.Kill(); throw 'Windows smoke test timed out' }
+          if (Test-Path $log) { Get-Content $log }
+          if ($p.ExitCode -ne 0 -or -not (Test-Path $log) -or -not ((Get-Content $log -Raw).StartsWith('PASS:'))) { throw 'Windows smoke test failed' }
+      - name: Package the ZIP
+        shell: pwsh
+        run: |
+          Copy-Item LICENSE build/windows/
+          Copy-Item bridge/LICENSE-F_ckCensor.txt build/windows/
+          Copy-Item Windows/README.md build/windows/README-Windows.md
+          Compress-Archive -Path build/windows/* -DestinationPath build/Karaoke-0.7.8-Windows-x64.zip
+          $hash = (Get-FileHash build/Karaoke-0.7.8-Windows-x64.zip -Algorithm SHA256).Hash.ToLowerInvariant()
+          "$hash  Karaoke-0.7.8-Windows-x64.zip" | Set-Content -NoNewline build/SHA256-Windows.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: karaoke-windows-x64
+          path: |
+            build/Karaoke-0.7.8-Windows-x64.zip
+            build/SHA256-Windows.txt
+            build/self-test.txt
+            build/self-test.png
+          if-no-files-found: error
+          retention-days: 7

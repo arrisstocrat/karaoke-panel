@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows10.0.19041.0</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>Karaoke</AssemblyName>
+    <Version>0.7.8</Version>
+    <Product>Караоке</Product>
+    <ApplicationIcon>karaoke.ico</ApplicationIcon>
+    <PublishSingleFile>true</PublishSingleFile>
+    <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
+    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+    <DebugType>none</DebugType>
+  </PropertyGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="F_ckCensor.exe" LogicalName="Karaoke.F_ckCensor.exe" />
+    <EmbeddedResource Include="../bridge/LICENSE-F_ckCensor.txt" LogicalName="Karaoke.FkcLicense.txt" />
+    <EmbeddedResource Include="../LICENSE" LogicalName="Karaoke.License.txt" />
+  </ItemGroup>
+</Project>
