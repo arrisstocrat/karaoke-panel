@@ -2,7 +2,9 @@
 
 Небольшое окно с текстом поверх плеера. Строки идут за песней, а если для трека есть точные тайминги, подсвечиваются отдельные слова. Можно нажать на строку, чтобы вернуться к ней, или поставить песню на паузу из этого же окна.
 
-[![20-секундное демо](docs/demo.png)](https://github.com/arrisstocrat/karaoke-panel/releases/tag/v0.7.8-demo)
+[![Видеодемо «Караоке»: отсчёт, подсветка, клик по строке и пауза](docs/demo.gif)](https://github.com/arrisstocrat/karaoke-panel/releases/download/v0.7.8-demo/Karaoke-Demo.mp4)
+
+[Смотреть обзор со звуком · MP4, 18 секунд](https://github.com/arrisstocrat/karaoke-panel/releases/download/v0.7.8-demo/Karaoke-Demo.mp4)
 
 ### Что умеет
 
