@@ -6,7 +6,7 @@
 
 [![Продуктовый трейлер «Караоке»](docs/trailer.gif)](https://github.com/arrisstocrat/karaoke-panel/releases/download/v0.7.8-demo/Karaoke-Trailer.mp4)
 
-[Трейлер со звуком · 13,5 с](https://github.com/arrisstocrat/karaoke-panel/releases/download/v0.7.8-demo/Karaoke-Trailer.mp4) · [Обзор перемотки и паузы · 18 с](https://github.com/arrisstocrat/karaoke-panel/releases/download/v0.7.8-demo/Karaoke-Demo.mp4)
+[Трейлер с «ДИНАСТИЕЙ» · 25 с](https://github.com/arrisstocrat/karaoke-panel/releases/download/v0.7.8-demo/Karaoke-Trailer.mp4) · [Обзор перемотки и паузы · 18 с](https://github.com/arrisstocrat/karaoke-panel/releases/download/v0.7.8-demo/Karaoke-Demo.mp4)
 
 Трек в трейлере: «ДИНАСТИЯ» — VILLIAN, madk1d. Лицензия MIT относится к коду проекта, не к музыке.
 
