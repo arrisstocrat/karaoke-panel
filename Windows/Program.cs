@@ -43,10 +43,23 @@ internal static class Program
               Playback.Match("ru.yandex.music", true) && !Playback.Match("Chrome", false), "session allowlist");
         Check(Helper.Digest() == Helper.Expected, "embedded upstream digest");
         using var panel = new Panel(true);
-        panel.CreateControl();
-        using var bitmap = new Bitmap(540, 690);
+        panel.Show();
+        Application.DoEvents();
+        panel.PerformLayout();
+        panel.Refresh();
+        Application.DoEvents();
+        using var bitmap = new Bitmap(panel.Width, panel.Height);
         panel.DrawToBitmap(bitmap, new Rectangle(0, 0, bitmap.Width, bitmap.Height));
+        int ink=0;
+        for (var y=125; y<Math.Min(bitmap.Height-80,540); y+=2)
+            for(var x=26;x<Math.Min(bitmap.Width-20,500);x+=2)
+            {
+                var pixel=bitmap.GetPixel(x,y);
+                if (pixel.R>115 && pixel.B>115 && pixel.G>115) ink++;
+            }
+        Check(ink>350,"visible lyric pixels");
         bitmap.Save(Path.ChangeExtension(output, ".png"));
+        panel.Close();
         File.WriteAllText(output, "PASS: LRC; TTML; session selection; fixture render; embedded F_ckCensor SHA-256");
     }
 }
