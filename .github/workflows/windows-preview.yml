@@ -49,14 +49,14 @@ jobs:
           Copy-Item LICENSE build/windows/
           Copy-Item bridge/LICENSE-F_ckCensor.txt build/windows/
           Copy-Item Windows/README.md build/windows/README-Windows.md
-          Compress-Archive -Path build/windows/* -DestinationPath build/Karaoke-0.7.8-Windows-x64.zip
-          $hash = (Get-FileHash build/Karaoke-0.7.8-Windows-x64.zip -Algorithm SHA256).Hash.ToLowerInvariant()
-          "$hash  Karaoke-0.7.8-Windows-x64.zip" | Set-Content -NoNewline build/SHA256-Windows.txt
+          Compress-Archive -Path build/windows/* -DestinationPath build/Karaoke-0.7.9-Windows-x64.zip
+          $hash = (Get-FileHash build/Karaoke-0.7.9-Windows-x64.zip -Algorithm SHA256).Hash.ToLowerInvariant()
+          "$hash  Karaoke-0.7.9-Windows-x64.zip" | Set-Content -NoNewline build/SHA256-Windows.txt
       - uses: actions/upload-artifact@v4
         with:
           name: karaoke-windows-x64
           path: |
-            build/Karaoke-0.7.8-Windows-x64.zip
+            build/Karaoke-0.7.9-Windows-x64.zip
             build/SHA256-Windows.txt
             build/self-test.txt
             build/self-test.png

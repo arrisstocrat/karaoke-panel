@@ -994,6 +994,7 @@ enum UnisonTests {
     }
     @Published var wideWindow=false
     @Published private(set) var spotify=false
+    func configurePreviewPlayer(_ on:Bool) {spotify=on}
     private var spotifyReadAt:Double = 0
     private var spotifyReading=false
     private var spotifyDenied=false
@@ -1760,6 +1761,7 @@ enum OriginalVersions {
 }
 
 @MainActor final class OriginalMenuState:ObservableObject {
+    @Published var open=false
     @Published var saved:Bool?
     @Published var running=false
     @Published var connected=false
@@ -1818,6 +1820,34 @@ struct LineClickSurface:NSViewRepresentable {
     }
 }
 
+private struct PlayerSwitcher: View {
+    let spotify:Bool
+    let choose:(Bool)->Void
+    var body:some View {
+        HStack(spacing:4) {
+            item("Яндекс Музыка",false)
+            item("Spotify",true)
+        }
+        .padding(3)
+        .background(Color.white.opacity(0.055),in:Capsule())
+        .accessibilityElement(children:.contain)
+        .accessibilityLabel("Плеер")
+    }
+    private func item(_ label:String,_ isSpotify:Bool)->some View {
+        let selected=spotify==isSpotify
+        return Button {choose(isSpotify)} label: {
+            Text(label).font(.system(size:12,weight:selected ? .semibold : .medium))
+                .foregroundStyle(Color.white.opacity(selected ? 0.96 : 0.68))
+                .lineLimit(1).fixedSize()
+                .padding(.horizontal,13).frame(height:29)
+                .background(selected ? Color.white.opacity(0.13) : Color.clear,in:Capsule())
+                .contentShape(Capsule())
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(selected ? .isSelected : [])
+    }
+}
+
 struct Panel: View {
     @Environment(\.accessibilityReduceMotion) private var reduced
     @StateObject private var originals=OriginalMenuState()
@@ -1833,6 +1863,7 @@ struct Panel: View {
             let v=Player()
             let track="Огни на воде · Северная линия"
             v.track=track
+            if scene=="spotify-menu" {v.configurePreviewPlayer(true)}
             v.limit=214
             v.actualPlaying=scene != "pause"
             v.syncStatus=v.actualPlaying ? "Синхро с Яндекс Музыкой" : "Яндекс Музыка на паузе"
@@ -1897,42 +1928,25 @@ struct Panel: View {
                 }
                 Spacer(minLength:0)
                 if preview { moreIcon } else {
-                Menu {
-                    Menu("Плеер") {
-                        Button(p.spotify ? "Яндекс Музыка" : "✓ Яндекс Музыка") {p.selectSpotify(false)}
-                        Button(p.spotify ? "✓ Spotify" : "Spotify") {p.selectSpotify(true)}
-                    }
-                    Divider()
-                    Button("Забрать текст из браузера") {p.importFromGeniusBrowser()}
-                        .keyboardShortcut("v",modifiers:[.command,.shift])
-                    Button("Вставить слова песни…") {p.showPaste=true}
-                    Button("Импортировать .lrc") {p.importing=true}
-                    Button("Открыть текст на Genius") {NSWorkspace.shared.open(URLs.genius(p.title,p.artist))}.disabled(p.title.isEmpty)
-                    Menu("Сдвиг текста") {
-                        Button("На 0,10 с позже") {p.shift=max(-15,p.shift-0.10)}
-                        Button("На 0,10 с раньше") {p.shift=min(15,p.shift+0.10)}
-                        Button("Сбросить задержку") {p.shift = -0.22}
-                    }
-                    Divider()
-                    Menu("Оригинальные версии") {
-                        Text(OriginalVersions.label(originals.saved))
-                        Text(!p.spotify && originals.connected ? "Плеер подключён" : (originals.running ? "Нет свежих данных плеера" : "Помощник не запущен"))
-                        Divider()
-                        Button(originals.running ? "Настройки помощника…" : "Подключить Яндекс Музыку…") {OriginalVersions.show()}
-                            .disabled(OriginalVersions.helper == nil)
-                    }
-                } label:{moreIcon}
-                  .onHover { inside in if inside {originals.refresh(p.hasFreshPlayback)} }
-                  .onAppear {if !preview {originals.refresh(p.hasFreshPlayback)}}
-                  .onReceive(NotificationCenter.default.publisher(for:NSApplication.didBecomeActiveNotification)) { _ in
-                      if !preview {originals.refresh(p.hasFreshPlayback)}
-                  }
-                  .accessibilityLabel("Параметры").menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize()
+                    Button {
+                        originals.refresh(p.hasFreshPlayback)
+                        originals.open.toggle()
+                    } label:{moreIcon.contentShape(Rectangle())}
+                    .buttonStyle(.plain)
+                    .help("Параметры")
+                    .accessibilityLabel("Параметры")
+                    .popover(isPresented:$originals.open,arrowEdge:.bottom) {optionsPanel}
                 }
                 Button {
                     p.floating.toggle(); (NSApp.keyWindow ?? NSApp.mainWindow)?.level=p.floating ? .floating : .normal
                 } label:{Image(systemName:p.floating ? "pin.fill" : "pin").font(.system(size:14,weight:.medium)).frame(width:27,height:27)}.buttonStyle(.plain).foregroundStyle(.white.opacity(p.floating ? 0.9 : 0.64)).help(p.floating ? "Открепить окно" : "Поверх окон")
-            }.padding(.horizontal,23).padding(.top,16).padding(.bottom,12)
+            }.padding(.horizontal,23).padding(.top,16).padding(.bottom,8)
+            PlayerSwitcher(spotify:p.spotify) { target in
+                originals.open=false
+                p.selectSpotify(target)
+            }
+            .frame(maxWidth:.infinity,alignment:.leading)
+            .padding(.horizontal,23).padding(.bottom,11)
             if !p.candidates.isEmpty {
                 Text(p.note).font(.callout).foregroundStyle(Palette.secondary)
                     .frame(maxWidth:.infinity,alignment:.leading).padding(.horizontal,23)
@@ -2006,6 +2020,48 @@ struct Panel: View {
             switch result {case .success(let url): let allowed=url.startAccessingSecurityScopedResource(); defer{if allowed{url.stopAccessingSecurityScopedResource()}}; p.loadFile(url); if !p.lines.isEmpty {p.edit=false}
             case .failure: p.note="Не удалось открыть файл."}
         }
+    }
+    private var optionsPanel:some View {
+        VStack(alignment:.leading,spacing:9) {
+            Text("Текст").font(.caption.weight(.semibold)).foregroundStyle(Palette.secondary)
+            option("Забрать текст из браузера","doc.on.clipboard") {p.importFromGeniusBrowser()}
+                .keyboardShortcut("v",modifiers:[.command,.shift])
+            option("Вставить слова песни…","text.quote") {p.showPaste=true}
+            option("Импортировать .lrc","doc") {p.importing=true}
+            option("Открыть текст на Genius","arrow.up.right.square") {
+                NSWorkspace.shared.open(URLs.genius(p.title,p.artist))
+            }.disabled(p.title.isEmpty)
+            Divider()
+            HStack(spacing:11) {
+                Text("Сдвиг текста").font(.system(size:12))
+                Spacer()
+                Button {p.shift=max(-15,p.shift-0.10)} label:{Image(systemName:"minus").frame(width:22,height:20)}
+                    .accessibilityLabel("На 0,10 секунды позже")
+                Button {p.shift = -0.22} label:{Image(systemName:"arrow.counterclockwise").frame(width:22,height:20)}
+                    .accessibilityLabel("Сбросить задержку")
+                Button {p.shift=min(15,p.shift+0.10)} label:{Image(systemName:"plus").frame(width:22,height:20)}
+                    .accessibilityLabel("На 0,10 секунды раньше")
+            }.buttonStyle(.borderless)
+            Divider()
+            Text("Оригинальные версии · Яндекс Музыка")
+                .font(.caption.weight(.semibold)).foregroundStyle(Palette.secondary)
+            Text(OriginalVersions.label(originals.saved)).font(.caption).foregroundStyle(Palette.secondary)
+            option(originals.running ? "Настройки помощника…" : "Подключить Яндекс Музыку…","waveform") {
+                OriginalVersions.show()
+            }.disabled(OriginalVersions.helper == nil)
+        }.padding(14).frame(width:278).background(Palette.base)
+    }
+    private func option(_ title:String,_ icon:String,action:@escaping ()->Void)->some View {
+        Button {
+            originals.open=false
+            DispatchQueue.main.async {action()}
+        } label: {
+            Label(title,systemImage:icon)
+                .font(.system(size:12,weight:.medium))
+                .frame(maxWidth:.infinity,alignment:.leading)
+                .padding(.vertical,4)
+                .contentShape(Rectangle())
+        }.buttonStyle(.plain)
     }
     var moreIcon:some View {
         Image(systemName:"ellipsis").font(.system(size:16,weight:.bold))
@@ -2083,7 +2139,7 @@ struct Panel: View {
             Text(waiting ? "Включи музыку" : (p.loading ? "Ищем текст…" : "Текст не найден"))
                 .font(.system(size:25,weight:.bold)).tracking(-0.45)
             if !p.loading {
-                if waiting { Text("Выбери трек в Яндекс Музыке")
+                if waiting { Text(p.spotify ? "Включи трек в Spotify" : "Выбери трек в Яндекс Музыке")
                     .multilineTextAlignment(.center).font(.system(size:14)).lineSpacing(2)
                     .foregroundStyle(Palette.secondary).frame(maxWidth:270) }
                 if !waiting {

@@ -6,7 +6,7 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <AssemblyName>Karaoke</AssemblyName>
-    <Version>0.7.8</Version>
+    <Version>0.7.9</Version>
     <Product>Караоке</Product>
     <ApplicationIcon>karaoke.ico</ApplicationIcon>
     <PublishSingleFile>true</PublishSingleFile>

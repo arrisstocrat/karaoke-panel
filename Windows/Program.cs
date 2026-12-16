@@ -45,6 +45,7 @@ internal static class Program
         using var panel = new Panel(true);
         panel.Show();
         Application.DoEvents();
+        Check(panel.VerifyPlayerButtons(), "two direct player buttons");
         panel.PerformLayout();
         panel.Refresh();
         Application.DoEvents();
@@ -60,7 +61,7 @@ internal static class Program
         Check(ink>350,"visible lyric pixels");
         bitmap.Save(Path.ChangeExtension(output, ".png"));
         panel.Close();
-        File.WriteAllText(output, "PASS: LRC; TTML; session selection; fixture render; embedded F_ckCensor SHA-256");
+        File.WriteAllText(output, "PASS: LRC; TTML; session selection; direct player buttons; fixture render; embedded F_ckCensor SHA-256");
     }
 }
 
@@ -157,7 +158,7 @@ internal static class Lookup
     static async Task<JsonDocument?> Request(string address, CancellationToken ct)
     {
         using var message=new HttpRequestMessage(HttpMethod.Get,address);
-        message.Headers.UserAgent.ParseAdd("KaraokePanel-Windows/0.7.8");
+        message.Headers.UserAgent.ParseAdd("KaraokePanel-Windows/0.7.9");
         using var ret=await Net.SendAsync(message,ct);
         return ret.IsSuccessStatusCode ? JsonDocument.Parse(await ret.Content.ReadAsStringAsync(ct)) : null;
     }
@@ -245,7 +246,8 @@ internal static class Helper
 
 internal sealed class Panel : Form
 {
-    readonly ComboBox source = new() {DropDownStyle=ComboBoxStyle.DropDownList,Width=153};
+    readonly RadioButton yandex = new() {Text="Яндекс Музыка",Appearance=Appearance.Button,AutoSize=true,Checked=true};
+    readonly RadioButton spotify = new() {Text="Spotify",Appearance=Appearance.Button,AutoSize=true};
     readonly Button connect = new() {Text="Оригиналы ЯМ",AutoSize=true};
     readonly Button import = new() {Text="Открыть LRC",AutoSize=true};
     readonly Button genius = new() {Text="Genius ↗",AutoSize=true};
@@ -262,7 +264,8 @@ internal sealed class Panel : Form
     int generation=0, failed=0;
     bool busy=false, action=false, manual=false;
     Sample? sample;
-    bool IsYandex => source.SelectedIndex==0;
+    bool IsYandex => yandex.Checked;
+    string SourceName => IsYandex ? "Яндекс Музыка" : "Spotify";
 
     internal Panel(bool fixture=false)
     {
@@ -275,11 +278,15 @@ internal sealed class Panel : Form
         BackColor=Canvas.Base;
         ForeColor=Color.WhiteSmoke;
         try { Icon=System.Drawing.Icon.ExtractAssociatedIcon(Application.ExecutablePath); } catch { }
-        source.Items.AddRange(["Яндекс Музыка","Spotify"]);
-        source.SelectedIndex=0;
-        source.BackColor=Color.FromArgb(32,32,41);
-        source.ForeColor=Color.WhiteSmoke;
-        var top=new FlowLayoutPanel { Dock=DockStyle.Top, Height=48, Padding=new Padding(8,7,5,0), WrapContents=false };
+        var players=new FlowLayoutPanel {Height=40,Dock=DockStyle.Top,Padding=new Padding(8,4,0,0),WrapContents=false,AccessibleName="Плеер"};
+        var top=new FlowLayoutPanel {Dock=DockStyle.Top, Height=37, Padding=new Padding(8,1,5,0), WrapContents=false};
+        foreach (var b in new[] {yandex,spotify})
+        {
+            b.FlatStyle=FlatStyle.Flat;b.FlatAppearance.BorderColor=Color.FromArgb(61,62,73);
+            b.FlatAppearance.CheckedBackColor=Color.FromArgb(68,76,108);b.BackColor=Color.FromArgb(31,32,41);
+            b.ForeColor=Color.WhiteSmoke;b.Margin=new Padding(3,3,7,3);b.Padding=new Padding(5,0,5,0);
+        }
+        players.Controls.AddRange([yandex,spotify]);
         var bottom=new TableLayoutPanel {Dock=DockStyle.Bottom,Height=47,ColumnCount=2,Padding=new Padding(10,4,10,5)};
         bottom.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,100));
         bottom.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
@@ -289,9 +296,17 @@ internal sealed class Panel : Form
             b.FlatStyle=FlatStyle.Flat;b.FlatAppearance.BorderColor=Color.FromArgb(61,62,73);
             b.BackColor=Color.FromArgb(31,32,41);b.ForeColor=Color.WhiteSmoke;
         }
-        top.Controls.AddRange([source,connect,import,genius,credits]);
-        Controls.Add(canvas);Controls.Add(bottom);Controls.Add(top);
-        source.SelectedIndexChanged+=async (_,_) => { Reset();connect.Visible=IsYandex;await Probe(); };
+        top.Controls.AddRange([connect,import,genius,credits]);
+        Controls.Add(canvas);Controls.Add(bottom);Controls.Add(top);Controls.Add(players);
+        async Task Changed(bool selected)
+        {
+            if (!selected) return;
+            connect.Visible=IsYandex;
+            if (fixture) return;
+            Reset();await Probe();
+        }
+        yandex.CheckedChanged+=async (_,_)=>await Changed(yandex.Checked);
+        spotify.CheckedChanged+=async (_,_)=>await Changed(spotify.Checked);
         connect.Click+=(_,_) =>
         {
             if (MessageBox.Show(this,"Откроется встроенный F_ckCensor. Интеграцию в Яндекс Музыку нужно включить там вручную. Она может потребовать перезапуска плеера.","Оригинальные версии",MessageBoxButtons.OKCancel,MessageBoxIcon.Information)!=DialogResult.OK) return;
@@ -333,6 +348,15 @@ internal sealed class Panel : Form
         }
     }
 
+    internal bool VerifyPlayerButtons()
+    {
+        if (!yandex.Visible || !spotify.Visible || !IsYandex) return false;
+        spotify.Checked=true;
+        var switched=spotify.Checked && !IsYandex && !connect.Visible;
+        yandex.Checked=true;
+        return switched && IsYandex && !spotify.Checked && connect.Visible;
+    }
+
     static void OpenUrl(string address)
     { try { Process.Start(new ProcessStartInfo(address){UseShellExecute=true}); } catch { } }
 
@@ -360,7 +384,7 @@ internal sealed class Panel : Form
             if (fresh is null)
             {
                 if (++failed>=2 && sample is not null) Reset();
-                state.Text="Жду трек из "+source.Text;toggle.Enabled=false;return;
+                state.Text="Жду трек из "+SourceName;toggle.Enabled=false;return;
             }
             failed=0;session=found;sample=fresh;canvas.Track=fresh;
             if (manual && string.IsNullOrEmpty(key)) key=fresh.Key;
