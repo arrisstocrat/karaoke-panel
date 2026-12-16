@@ -52,9 +52,9 @@ internal static class Program
         panel.DrawToBitmap(bitmap, new Rectangle(0, 0, bitmap.Width, bitmap.Height));
         int ink=0;
         for (var y=125; y<Math.Min(bitmap.Height-80,540); y+=2)
-            for(var x=26;x<Math.Min(bitmap.Width-20,500);x+=2)
+            for(var px=26;px<Math.Min(bitmap.Width-20,500);px+=2)
             {
-                var pixel=bitmap.GetPixel(x,y);
+                var pixel=bitmap.GetPixel(px,y);
                 if (pixel.R>115 && pixel.B>115 && pixel.G>115) ink++;
             }
         Check(ink>350,"visible lyric pixels");
